@@ -1,77 +1,77 @@
 # Enterprise SOC Lab
 
-**Plateforme de détection, corrélation et réponse — SIEM / NIDS / Threat Intelligence / Response automatisée.**
+**Detection, correlation and response platform — SIEM / NIDS / Threat Intelligence / Automated response.**
 
-Environnement de sécurité défensive implémentant la chaîne complète d'un SOC : collecte d'événements (HIDS), détection réseau par signatures (NIDS), corrélation d'alertes, enrichissement par Threat Intelligence et réponse automatisée. Chaque capacité est validée par un scénario d'attaque réel, avec preuve d'exécution et de détection.
+Defensive security environment implementing the full chain of a SOC: event collection (HIDS), signature-based network detection (NIDS), alert correlation, Threat Intelligence enrichment, and automated response. Every capability is validated by a real attack scenario, with proof of execution and proof of detection.
 
 ![Architecture](screenshots/01-architecture.png)
 
-## Sommaire
+## Table of contents
 
-- [Environnement technique](#environnement-technique)
-- [Stack de sécurité](#stack-de-sécurité)
-- [Modules implémentés](#modules-implémentés)
-- [Scénarios de validation](#scénarios-de-validation)
-- [Couverture MITRE ATT&CK](#couverture-mitre-attck)
-- [Limitations connues](#limitations-connues)
-- [Enseignements techniques](#enseignements-techniques)
-- [Structure du dépôt](#structure-du-dépôt)
-- [Perspectives](#perspectives)
+- [Technical environment](#technical-environment)
+- [Security stack](#security-stack)
+- [Implemented modules](#implemented-modules)
+- [Validation scenarios](#validation-scenarios)
+- [MITRE ATT&CK coverage](#mitre-attck-coverage)
+- [Known limitations](#known-limitations)
+- [Technical takeaways](#technical-takeaways)
+- [Repository structure](#repository-structure)
+- [Roadmap](#roadmap)
 
-## Environnement technique
+## Technical environment
 
-| Hôte | Rôle | Composants |
+| Host | Role | Components |
 |---|---|---|
-| Ubuntu Server (`vm1-application-server`) | Cible exposée + plateforme SOC | Wazuh Manager, Wazuh Indexer, Wazuh Dashboard, Suricata, CrowdSec (agent + bouncer) |
-| Windows 10 (`win10-roberto`) | Poste surveillé (agent) | Sysmon, Wazuh Agent |
-| Kali Linux | Poste attaquant | Nmap, Hydra |
-| VirusTotal / URLhaus (abuse.ch) | Sources externes | API de réputation (hash, IP, domaines) |
+| Ubuntu Server (`vm1-application-server`) | Exposed target + SOC platform | Wazuh Manager, Wazuh Indexer, Wazuh Dashboard, Suricata, CrowdSec (agent + bouncer) |
+| Windows 10 (`win10-roberto`) | Monitored host (agent) | Sysmon, Wazuh Agent |
+| Kali Linux | Attacker host | Nmap, Hydra |
+| VirusTotal / URLhaus (abuse.ch) | External sources | Reputation API (hash, IP, domains) |
 
-Communication agent → manager sur le port standard Wazuh (1514/tcp). Suricata opère en capture passive sur l'interface réseau du serveur et journalise au format `eve.json` (ingéré par Wazuh comme `localfile` en `log_format: json`).
+Agent-to-manager communication runs on the standard Wazuh port (1514/tcp). Suricata operates in passive capture on the server's network interface and logs in `eve.json` format (ingested by Wazuh as a `localfile` with `log_format: json`).
 
-## Stack de sécurité
+## Security stack
 
-| Composant | Fonction | Type |
+| Component | Function | Type |
 |---|---|---|
-| **Wazuh** (Manager / Indexer / Dashboard) | Agrégation de logs, moteur de règles, corrélation, visualisation | SIEM / EDR |
-| **Sysmon** | Télémétrie de création de processus, réseau et accès fichiers sur l'hôte Windows | HIDS (source) |
-| **Suricata** | Détection réseau par signatures (ruleset Emerging Threats) | NIDS |
-| **CrowdSec** | Détection comportementale par scénarios (YAML) + blocage via bouncer `iptables` | Détection + réponse |
-| **VirusTotal** | Enrichissement par hash (FIM) — 70+ moteurs antivirus | Threat Intelligence |
-| **URLhaus (abuse.ch)** | Flux d'indicateurs de compromission réseau (IP / domaines) | Threat Intelligence |
+| **Wazuh** (Manager / Indexer / Dashboard) | Log aggregation, rule engine, correlation, visualization | SIEM / EDR |
+| **Sysmon** | Process creation, network and file-access telemetry on the Windows host | HIDS (source) |
+| **Suricata** | Signature-based network detection (Emerging Threats ruleset) | NIDS |
+| **CrowdSec** | Behavioral detection via scenarios (YAML) + blocking via `iptables` bouncer | Detection + response |
+| **VirusTotal** | Hash-based enrichment (FIM) — 70+ antivirus engines | Threat Intelligence |
+| **URLhaus (abuse.ch)** | Network indicator-of-compromise feed (IP / domains) | Threat Intelligence |
 
-## Modules implémentés
+## Implemented modules
 
-| Module | Statut | Référence technique | Preuve |
+| Module | Status | Technical reference | Evidence |
 |---|---|---|---|
-| SIEM Wazuh (manager / indexer / dashboard) | ✅ | `configs/wazuh/ossec.conf` | `screenshots/` |
-| Collecte Sysmon (agent Windows) | ✅ | `localfile` → `Microsoft-Windows-Sysmon/Operational` (eventchannel) | — |
-| Détection NIDS — reconnaissance réseau | ✅ | Règle ET `86601` (ruleset Suricata) | `02-nmap-scan.png`, `03-suricata-detection.png` |
-| Détection comportementale — brute force SSH | ✅ | Scénario `crowdsecurity/ssh-bf` | `05-crowdsec-ban.png` |
-| Règle de corrélation Wazuh (mshta → PowerShell) | ✅ | Règle custom `100100`, niveau 12 | `04-custom-rule-hit.png`, `configs/wazuh/local_rules.xml` |
-| Threat Intelligence — VirusTotal (FIM + hash) | ✅ | Règle `87105` | `06-virustotal-eicar.png` |
-| Threat Intelligence — URLhaus (IOC réseau) | ✅ | Règles custom `100101` (IP, niv. 12), `100102` (domaine, niv. 10) | `configs/wazuh/local_rules.xml` |
+| Wazuh SIEM (manager / indexer / dashboard) | ✅ | `configs/wazuh/ossec.conf` | `screenshots/` |
+| Sysmon collection (Windows agent) | ✅ | `localfile` → `Microsoft-Windows-Sysmon/Operational` (eventchannel) | — |
+| NIDS detection — network reconnaissance | ✅ | ET rule `86601` (Suricata ruleset) | `02-nmap-scan.png`, `03-suricata-detection.png` |
+| Behavioral detection — SSH brute force | ✅ | Scenario `crowdsecurity/ssh-bf` | `05-crowdsec-ban.png` |
+| Custom Wazuh correlation rule (mshta → PowerShell) | ✅ | Custom rule `100100`, level 12 | `04-custom-rule-hit.png`, `configs/wazuh/local_rules.xml` |
+| Threat Intelligence — VirusTotal (FIM + hash) | ✅ | Rule `87105` | `06-virustotal-eicar.png` |
+| Threat Intelligence — URLhaus (network IOCs) | ✅ | Custom rules `100101` (IP, level 12), `100102` (domain, level 10) | `configs/wazuh/local_rules.xml` |
 
-## Scénarios de validation
+## Validation scenarios
 
-### 1. Reconnaissance réseau (T1595)
+### 1. Network reconnaissance (T1595)
 ```
-nmap -sT 192.168.x.x        # scan connect() simple
-nmap -sS -T4 -p 1-65535 -sV 192.168.x.x   # scan agressif
+nmap -sT 192.168.x.x        # simple connect() scan
+nmap -sS -T4 -p 1-65535 -sV 192.168.x.x   # aggressive scan
 ```
-Un scan simple est journalisé par Suricata (`event_type:"flow"`) sans déclencher d'alerte — le trafic est capturé mais ne correspond à aucune signature. Un scan multi-ports avec détection de version déclenche la signature `ET SCAN Possible Nmap User-Agent Observed` (`event_type:"alert"`, rule.id `86601`).
+A simple scan is logged by Suricata (`event_type:"flow"`) without triggering an alert — the traffic is captured but matches no signature. A multi-port scan with version detection triggers the `ET SCAN Possible Nmap User-Agent Observed` signature (`event_type:"alert"`, rule.id `86601`).
 
-**Constat technique** : la capture réseau (flow) et la détection (alert) sont deux événements distincts dans Suricata ; l'absence d'alerte sur un flow capturé n'indique pas une lacune de l'outil mais un trafic sous le seuil de signature.
+**Technical takeaway**: network capture (flow) and detection (alert) are two distinct events in Suricata; the absence of an alert on a captured flow does not indicate a tooling gap, it indicates traffic below the signature threshold.
 
-### 2. Brute force SSH (T1110)
-Attaque par dictionnaire (Hydra) contre le service SSH (22/tcp). Détection par le scénario `crowdsecurity/ssh-bf`, décision de blocage appliquée par le bouncer `iptables` (`cscli decisions list`).
+### 2. SSH brute force (T1110)
+Dictionary attack (Hydra) against the SSH service (22/tcp). Detected by the `crowdsecurity/ssh-bf` scenario, blocking decision enforced by the `iptables` bouncer (`cscli decisions list`).
 
-Deux défauts de configuration ont été diagnostiqués et corrigés durant l'implémentation :
-- absence du label `labels: type: syslog` dans l'acquisition CrowdSec (`acquis.d/setup.sshd.yaml`), empêchant le parsing de `/var/log/auth.log` ;
-- parser `crowdsecurity/whitelists` exemptant par défaut les plages RFC 1918, neutralisant la détection en environnement de lab (attaquant sur le même réseau privé).
+Two configuration defects were diagnosed and fixed during implementation:
+- missing `labels: type: syslog` in the CrowdSec acquisition config (`acquis.d/setup.sshd.yaml`), preventing `/var/log/auth.log` from being parsed;
+- the default `crowdsecurity/whitelists` parser exempting RFC 1918 ranges by default, neutralizing detection in a lab environment (attacker on the same private network).
 
-### 3. Exécution suspecte — living-off-the-land (T1218.005 → T1059.001)
-Simulation d'un fichier `.hta` déclenchant l'exécution de PowerShell via `mshta.exe` (`parentImage` / `image` dans Sysmon Event ID 1). Ce pattern n'étant couvert par aucune règle Wazuh native, une règle de corrélation dédiée a été écrite :
+### 3. Suspicious execution — living-off-the-land (T1218.005 → T1059.001)
+Simulation of a `.hta` file triggering PowerShell execution via `mshta.exe` (`parentImage` / `image` in Sysmon Event ID 1). Since this pattern is not covered by any native Wazuh rule, a dedicated correlation rule was written:
 
 ```xml
 <rule id="100100" level="12">
@@ -84,30 +84,30 @@ Simulation d'un fichier `.hta` déclenchant l'exécution de PowerShell via `msht
 ```
 
 ### 4. Threat Intelligence
-- **VirusTotal** : fichier de test EICAR détecté par 62 moteurs antivirus via enrichissement par hash (FIM, règle `87105`).
-- **URLhaus/abuse.ch** : indicateurs de compromission (IP et domaines) importés et convertis en listes CDB, corrélés par les règles `100101` (IP) et `100102` (domaine).
+- **VirusTotal**: EICAR test file detected by 62 antivirus engines via hash-based enrichment (FIM, rule `87105`).
+- **URLhaus/abuse.ch**: indicators of compromise (IP and domains) imported and converted into CDB lists, correlated by rules `100101` (IP) and `100102` (domain).
 
-## Couverture MITRE ATT&CK
+## MITRE ATT&CK coverage
 
-| Tactique | Technique | Détection | Preuve |
+| Tactic | Technique | Detection | Evidence |
 |---|---|---|---|
 | Reconnaissance | T1595 — Active Scanning | Suricata (NIDS) | `03-suricata-detection.png` |
-| Credential Access | T1110 — Brute Force | CrowdSec (scénario `ssh-bf`) | `05-crowdsec-ban.png` |
-| Defense Evasion | T1218.005 — System Binary Proxy Execution (Mshta) | Règle Wazuh `100100` | `04-custom-rule-hit.png` |
-| Execution | T1059.001 — Command and Scripting Interpreter (PowerShell) | Règle Wazuh `100100` | `04-custom-rule-hit.png` |
+| Credential Access | T1110 — Brute Force | CrowdSec (scenario `ssh-bf`) | `05-crowdsec-ban.png` |
+| Defense Evasion | T1218.005 — System Binary Proxy Execution (Mshta) | Wazuh rule `100100` | `04-custom-rule-hit.png` |
+| Execution | T1059.001 — Command and Scripting Interpreter (PowerShell) | Wazuh rule `100100` | `04-custom-rule-hit.png` |
 
-## Limitations connues
+## Known limitations
 
-Documentées en détail dans [`docs/limitations.md`](docs/limitations.md). Point principal : l'Active Response Windows (`netsh`, `location: defined-agent`) n'a pas pu être validée de façon concluante — l'hôte Windows était rattaché à un domaine Active Directory externe (`lab.local`) dont la stratégie de groupe imposait la négociation NLA, interférant avec le test de brute force RDP indépendamment de la configuration Wazuh.
+Documented in detail in [`docs/limitations.md`](docs/limitations.md). Main point: Windows Active Response (`netsh`, `location: defined-agent`) could not be conclusively validated — the Windows host was joined to an external Active Directory domain (`lab.local`) whose group policy enforced NLA negotiation, interfering with the RDP brute-force test independently of the Wazuh configuration.
 
-## Enseignements techniques
+## Technical takeaways
 
-- **Capture ≠ détection** : un flux réseau journalisé par un NIDS n'implique pas une correspondance de signature ; les deux sont des événements distincts à vérifier séparément.
-- **Diagnostic en couches** : un symptôme en apparence complexe (échec RDP persistant) peut résulter de la superposition de plusieurs causes élémentaires indépendantes, plutôt que d'une cause unique.
-- **Validation par preuves multiples** : un mécanisme de sécurité (blocage, détection) ne doit être considéré comme opérationnel qu'après vérification par plusieurs sources indépendantes (logs, décisions actives, comportement observé), jamais sur un seul signal.
-- **Une règle de corrélation ne porte aucun jugement** : elle exécute un pattern-matching déterministe sur des champs définis ; la logique de détection provient entièrement de l'analyste qui la conçoit.
+- **Capture ≠ detection**: a network flow logged by a NIDS does not imply a signature match; the two are distinct events to verify separately.
+- **Layered diagnosis**: a seemingly complex symptom (persistent RDP failure) can result from the stacking of several independent, elementary causes rather than a single root cause.
+- **Validation through multiple proofs**: a security mechanism (blocking, detection) should only be considered operational after verification from several independent sources (logs, active decisions, observed behavior), never from a single signal.
+- **A correlation rule carries no judgment**: it executes deterministic pattern-matching on defined fields; the detection logic comes entirely from the analyst who designs it.
 
-## Structure du dépôt
+## Repository structure
 
 ```
 enterprise-soc-lab/
@@ -130,8 +130,8 @@ enterprise-soc-lab/
     └── 06-virustotal-eicar.png
 ```
 
-## Perspectives
+## Roadmap
 
-- Segmentation réseau avec pfSense/OPNsense (zones LAN / DMZ).
-- Intégration Active Directory dédiée (comptes, GPO) dans un environnement isolé du lab actuel.
-- Automatisation de la réponse à incident via SOAR (Shuffle + TheHive).
+- Network segmentation with pfSense/OPNsense (LAN / DMZ zones).
+- Dedicated Active Directory integration (accounts, GPO) in an environment isolated from the current lab.
+- Incident response automation via SOAR (Shuffle + TheHive).

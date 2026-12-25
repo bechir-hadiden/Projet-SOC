@@ -1,17 +1,17 @@
-# Limitations connues
+# Known limitations
 
-## Active Response Windows (netsh) — non concluant
+## Windows Active Response (netsh) — inconclusive
 
-L'Active Response configurée côté Wazuh Manager (`location: defined-agent`, commande `netsh`) vise à bloquer automatiquement une tentative de brute force RDP détectée sur l'agent Windows.
+Active Response configured on the Wazuh Manager side (`location: defined-agent`, `netsh` command) is meant to automatically block a detected RDP brute-force attempt on the Windows agent.
 
-**Problème rencontré** : l'hôte Windows (`win10-roberto` / `PC-BECHIR-01`) était rattaché à un domaine Active Directory externe (`lab.local`, contrôleur `SRV-DC01.lab.local`), utilisé pour un autre cours. La stratégie de groupe (GPO) de ce domaine imposait la négociation NLA (Network Level Authentication) au niveau système, ce qui interférait avec les tests de brute force RDP indépendamment de la configuration Wazuh.
+**Issue encountered**: the Windows host (`win10-roberto` / `PC-BECHIR-01`) was joined to an external Active Directory domain (`lab.local`, domain controller `SRV-DC01.lab.local`) used for an unrelated course. That domain's group policy (GPO) enforced NLA (Network Level Authentication) negotiation at the system level, which interfered with RDP brute-force testing independently of the Wazuh configuration.
 
-**Décision** : ne pas modifier ce domaine externe (hors périmètre et hors contrôle du lab). L'Active Response reste donc configurée et documentée (voir `configs/wazuh/ossec.conf`), mais son déclenchement effectif sur cet hôte n'a pas pu être validé de façon concluante.
+**Decision**: the external domain was left unmodified (out of scope and outside the lab's control). Active Response remains configured and documented (see `configs/wazuh/ossec.conf`), but its effective triggering on this host could not be conclusively validated.
 
-**Prochaine étape** : reproduire ce test sur une VM Windows isolée, sans appartenance à un domaine externe, pour valider le mécanisme indépendamment de cette contrainte.
+**Next step**: reproduce this test on an isolated Windows VM, with no external domain membership, to validate the mechanism independently of this constraint.
 
-## Modules non implémentés
+## Modules not implemented
 
-- **pfSense/OPNsense** : segmentation réseau (zones LAN/DMZ) non mise en place, par choix de priorisation du temps sur la détection/corrélation plutôt que sur l'infrastructure réseau.
-- **Active Directory dédié** : non implémenté dans cet environnement de lab (voir ci-dessus pour le domaine externe non lié à ce projet).
-- **SOAR (Shuffle + TheHive)** : non implémenté — identifié comme perspective d'évolution pour automatiser la réponse à incident au-delà de l'Active Response native de Wazuh.
+- **pfSense/OPNsense**: network segmentation (LAN/DMZ zones) not implemented, by choice, prioritizing detection/correlation work over network infrastructure.
+- **Dedicated Active Directory**: not implemented in this lab environment (see above regarding the external domain unrelated to this project).
+- **SOAR (Shuffle + TheHive)**: not implemented — identified as a future improvement to automate incident response beyond Wazuh's native Active Response.
